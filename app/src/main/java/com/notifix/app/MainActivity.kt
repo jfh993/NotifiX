@@ -101,7 +101,7 @@ private fun SignInScreen() {
                 singleLine = true
             )
             Button(
-                onClick = { showInfo = true },
+                onClick = { step = 1 },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = phone.trim().length >= 6
             ) { Text(next) }
