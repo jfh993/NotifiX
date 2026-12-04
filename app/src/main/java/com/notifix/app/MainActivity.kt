@@ -1,6 +1,7 @@
 package com.notifix.app
 
 import android.os.Bundle
+import androidx.compose.ui.platform.LocalContext
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
@@ -45,30 +46,35 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun SignInScreen() {
+    val context = LocalContext.current
+    val savedCredentials = rememberSaveable { ApiCredentialsStore.load(context) }
     var russian by rememberSaveable { mutableStateOf(true) }
     var step by rememberSaveable { mutableStateOf(0) }
-    var apiId by rememberSaveable { mutableStateOf("") }
-    var apiHash by rememberSaveable { mutableStateOf("") }
+    var apiId by rememberSaveable { mutableStateOf(savedCredentials.first) }
+    var apiHash by rememberSaveable { mutableStateOf(savedCredentials.second) }
     var phone by rememberSaveable { mutableStateOf("") }
     var code by rememberSaveable { mutableStateOf("") }
     var showInfo by rememberSaveable { mutableStateOf(false) }
+    var storageError by rememberSaveable { mutableStateOf(false) }
 
     val language = if (russian) "English" else "Русский"
     val title = if (russian) "Вход в NotifiX" else "Sign in to NotifiX"
-    val noticeTitle = if (russian) "Подключение пока не готово" else "Telegram connection is not ready"
-    val notice = if (russian) {
-        "Поля API и экраны входа добавлены, но TDLib ещё не подключена. NotifiX пока не отправляет запросы Telegram и не проверяет код. Не вводи реальные ключи, код входа или пароль, пока подключение и защищённое хранение не будут готовы."
+    val noticeTitle = if (storageError) { if (russian) "Не удалось сохранить ключи" else "Could not save credentials" } else if (russian) "Подключение пока не готово" else "Telegram connection is not ready"
+    val notice = if (storageError) {
+        if (russian) "Android не смог сохранить API-данные в защищённом хранилище. Попробуй ещё раз." else "Android could not save the API data in secure storage. Please try again."
+    } else if (russian) {
+        "API ID и API Hash сохраняются локально с шифрованием Android Keystore. Но TDLib ещё не подключена: NotifiX пока не отправляет запросы Telegram и не проверяет код."
     } else {
-        "The API fields and sign-in screens are in place, but TDLib is not integrated yet. NotifiX does not send Telegram requests or verify codes. Do not enter real keys, login codes, or passwords until the connection and secure storage are implemented."
+        "API ID and API Hash are stored locally using Android Keystore encryption. TDLib is not integrated yet, so NotifiX does not send Telegram requests or verify codes."
     }
 
     if (showInfo) {
         AlertDialog(
-            onDismissRequest = { showInfo = false },
+            onDismissRequest = { showInfo = false; storageError = false },
             title = { Text(noticeTitle) },
             text = { Text(notice) },
             confirmButton = {
-                TextButton(onClick = { showInfo = false }) {
+                TextButton(onClick = { showInfo = false; storageError = false }) {
                     Text(if (russian) "Понятно" else "OK")
                 }
             }
@@ -115,13 +121,21 @@ private fun SignInScreen() {
                     singleLine = true
                 )
                 Button(
-                    onClick = { step = 1 },
+                    onClick = {
+                        try {
+                            ApiCredentialsStore.save(context, apiId, apiHash)
+                            step = 1
+                        } catch (_: Exception) {
+                            storageError = true
+                            showInfo = true
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = apiId.isNotBlank() && apiHash.isNotBlank()
                 ) { Text(if (russian) "Далее" else "Continue") }
                 Text(
-                    if (russian) "Пока это только экран ввода: значения не сохраняются надёжно и не используются для подключения."
-                    else "This is currently an input screen only: values are not securely stored or used to connect.",
+                    if (russian) "Ключи хранятся только на этом телефоне в зашифрованном виде. Подключение Telegram ещё не включено."
+                    else "Credentials are stored encrypted on this phone only. Telegram connectivity is not enabled yet.",
                     style = MaterialTheme.typography.bodySmall
                 )
             }
