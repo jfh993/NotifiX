@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - ".github/workflows/tdlib-android.yml"
+      - "app/**"
     branches: [ "main" ]
 
 permissions:
