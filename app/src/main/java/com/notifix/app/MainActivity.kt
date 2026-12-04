@@ -24,6 +24,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -56,6 +57,9 @@ private fun SignInScreen() {
     var code by rememberSaveable { mutableStateOf("") }
     var showInfo by rememberSaveable { mutableStateOf(false) }
     var storageError by rememberSaveable { mutableStateOf(false) }
+    var authStatus by rememberSaveable { mutableStateOf("Не подключено") }
+    var password by rememberSaveable { mutableStateOf("") }
+    val telegramSession = remember(context) { TelegramSession(context) { authStatus = it } }
 
     val language = if (russian) "English" else "Русский"
     val title = if (russian) "Вход в NotifiX" else "Sign in to NotifiX"
@@ -124,6 +128,7 @@ private fun SignInScreen() {
                     onClick = {
                         try {
                             ApiCredentialsStore.save(context, apiId, apiHash)
+                            telegramSession.start(apiId.toInt(), apiHash)
                             step = 1
                         } catch (_: Exception) {
                             storageError = true
@@ -153,7 +158,7 @@ private fun SignInScreen() {
                     singleLine = true
                 )
                 Button(
-                    onClick = { step = 2 },
+                    onClick = { telegramSession.submitPhone(phone); step = 2 },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = phone.trim().length >= 6
                 ) { Text(if (russian) "Продолжить" else "Continue") }
@@ -167,19 +172,36 @@ private fun SignInScreen() {
                     style = MaterialTheme.typography.titleMedium
                 )
                 Text(if (russian) "Номер: $phone" else "Phone: $phone")
-                OutlinedTextField(
-                    value = code,
-                    onValueChange = { code = it.filter(Char::isDigit).take(8) },
-                    modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text(if (russian) "Код из Telegram" else "Code from Telegram") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                    singleLine = true
-                )
-                Button(
-                    onClick = { showInfo = true },
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = code.isNotBlank()
-                ) { Text(if (russian) "Войти" else "Sign in") }
+                Text(authStatus, style = MaterialTheme.typography.bodyMedium)
+                if (authStatus.contains("пароль", ignoreCase = true) || authStatus.contains("password", ignoreCase = true)) {
+                    OutlinedTextField(
+                        value = password,
+                        onValueChange = { password = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = { Text(if (russian) "Пароль двухэтапной проверки" else "Two-step verification password") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        singleLine = true
+                    )
+                    Button(
+                        onClick = { telegramSession.submitPassword(password) },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = password.isNotBlank()
+                    ) { Text(if (russian) "Подтвердить пароль" else "Submit password") }
+                } else {
+                    OutlinedTextField(
+                        value = code,
+                        onValueChange = { code = it.filter(Char::isDigit).take(8) },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = { Text(if (russian) "Код из Telegram" else "Code from Telegram") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                        singleLine = true
+                    )
+                    Button(
+                        onClick = { telegramSession.submitCode(code) },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = code.isNotBlank()
+                    ) { Text(if (russian) "Проверить код" else "Verify code") }
+                }
                 TextButton(onClick = { step = 1; code = "" }) {
                     Text(if (russian) "Назад" else "Back")
                 }
@@ -188,8 +210,8 @@ private fun SignInScreen() {
 
         Spacer(modifier = Modifier.height(4.dp))
         Text(
-            if (russian) "Версия интерфейса. Реальное подключение к Telegram ещё не реализовано."
-            else "UI preview. The actual Telegram connection has not been implemented yet.",
+            if (russian) "Сессия Telegram хранится только во внутренней памяти приложения."
+            else "The Telegram session is stored only in the app private storage.",
             style = MaterialTheme.typography.bodySmall
         )
     }
