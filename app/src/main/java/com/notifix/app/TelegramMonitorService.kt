@@ -22,7 +22,7 @@ class TelegramMonitorService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ACTION_START -> startSession()
+            ACTION_START -> {\n                if (session == null) startSession() else {\n                    val saved = getSharedPreferences(PREFS, MODE_PRIVATE).getString(KEY_STATUS, "Подключаемся к Telegram…") ?: "Подключаемся к Telegram…"\n                    broadcastStatus(saved)\n                    session?.refreshChats()\n                }\n            }
             ACTION_PHONE -> session?.submitPhone(intent.getStringExtra(EXTRA_VALUE).orEmpty())
             ACTION_CODE -> session?.submitCode(intent.getStringExtra(EXTRA_VALUE).orEmpty())
             ACTION_PASSWORD -> session?.submitPassword(intent.getStringExtra(EXTRA_VALUE).orEmpty())
@@ -121,6 +121,6 @@ class TelegramMonitorService : Service() {
         const val EXTRA_CHAT_TITLES = "chat_titles"
         private const val SERVICE_CHANNEL = "notifix_service"
         private const val MESSAGE_CHANNEL = "notifix_messages"
-        private const val FOREGROUND_ID = 7001
+        private const val FOREGROUND_ID = 7001\n        private const val PREFS = "notifix_monitoring"\n        private const val KEY_STATUS = "last_status"
     }
 }
