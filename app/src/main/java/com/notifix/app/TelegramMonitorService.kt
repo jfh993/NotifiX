@@ -84,6 +84,7 @@ class TelegramMonitorService : Service() {
     }
 
     private fun broadcastStatus(status: String) {
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_STATUS, status).apply()
         sendBroadcast(Intent(ACTION_STATUS).setPackage(packageName).putExtra(EXTRA_VALUE, status))
     }
 
