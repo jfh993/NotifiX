@@ -204,7 +204,7 @@ private fun SignInScreen() {
                         Checkbox(
                             checked = id.toString() in selectedIds,
                             onCheckedChange = { checked ->
-                                if (checked) selectedIds.add(id.toString()) else selectedIds.remove(id.toString())
+                                selectedIds = if (checked) selectedIds + id.toString() else selectedIds - id.toString()
                                 context.startServiceOrForeground(
                                     Intent(context, TelegramMonitorService::class.java).apply {
                                         action = TelegramMonitorService.ACTION_SELECT
