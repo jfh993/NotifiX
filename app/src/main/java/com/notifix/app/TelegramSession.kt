@@ -86,7 +86,7 @@ internal class TelegramSession(
         }
     }
 
-    private fun loadChats() {
+    fun refreshChats() {\n        publishChats()\n        loadChats()\n    }\n\n    private fun loadChats() {
         client?.send(TdApi.GetChats(TdApi.ChatListMain(), 100)) { result ->
             if (result is TdApi.Chats) {
                 result.chatIds.forEach { id ->
