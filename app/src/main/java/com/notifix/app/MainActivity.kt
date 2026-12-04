@@ -86,9 +86,9 @@ private fun SignInScreen() {
     var authStatus by rememberSaveable { mutableStateOf("Не подключено") }
     var error by rememberSaveable { mutableStateOf("") }
     val chats = remember { mutableStateListOf<Pair<Long, String>>() }
-    val selectedIds = remember {
-        context.getSharedPreferences(TelegramSession.PREFS, Context.MODE_PRIVATE)
-            .getStringSet(TelegramSession.SELECTED, emptySet()).orEmpty().toMutableSet()
+    var selectedIds by remember {
+        mutableStateOf(context.getSharedPreferences(TelegramSession.PREFS, Context.MODE_PRIVATE)
+            .getStringSet(TelegramSession.SELECTED, emptySet()).orEmpty().toSet())
     }
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     
