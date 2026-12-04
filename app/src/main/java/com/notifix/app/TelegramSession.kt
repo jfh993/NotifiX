@@ -118,7 +118,7 @@ internal class TelegramSession(
             is TdApi.MessageVideo -> content.caption.text.ifBlank { "Видео" }
             is TdApi.MessageDocument -> content.caption.text.ifBlank { "Документ" }
             is TdApi.MessageAudio -> content.caption.text.ifBlank { "Аудио" }
-            is TdApi.MessageVoiceNote -> content.caption.text.ifBlank { "Голосовое сообщение" }
+            is TdApi.MessageVoiceNote -> "Голосовое сообщение"
             is TdApi.MessageVideoNote -> "Видеосообщение"
             is TdApi.MessageSticker -> "Стикер"
             is TdApi.MessageAnimation -> content.caption.text.ifBlank { "GIF" }
