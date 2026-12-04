@@ -27,6 +27,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 
 class MainActivity : ComponentActivity() {
@@ -46,24 +47,19 @@ class MainActivity : ComponentActivity() {
 private fun SignInScreen() {
     var russian by rememberSaveable { mutableStateOf(true) }
     var step by rememberSaveable { mutableStateOf(0) }
+    var apiId by rememberSaveable { mutableStateOf("") }
+    var apiHash by rememberSaveable { mutableStateOf("") }
     var phone by rememberSaveable { mutableStateOf("") }
     var code by rememberSaveable { mutableStateOf("") }
     var showInfo by rememberSaveable { mutableStateOf(false) }
 
-    val title = if (russian) "Вход в NotifiX" else "Sign in to NotifiX"
-    val intro = if (russian) "Подключение аккаунта Telegram" else "Connect your Telegram account"
-    val phoneLabel = if (russian) "Номер телефона" else "Phone number"
-    val codeLabel = if (russian) "Код подтверждения" else "Login code"
-    val next = if (russian) "Далее" else "Continue"
-    val back = if (russian) "Назад" else "Back"
     val language = if (russian) "English" else "Русский"
-    val hint = if (russian) "Укажи номер в международном формате, например +7..." else "Enter your number in international format, e.g. +1..."
-    val codeHint = if (russian) "Поле для кода из Telegram" else "Enter the code from Telegram"
+    val title = if (russian) "Вход в NotifiX" else "Sign in to NotifiX"
     val noticeTitle = if (russian) "Подключение пока не готово" else "Telegram connection is not ready"
     val notice = if (russian) {
-        "Экран входа готов, но отправка кода и проверка авторизации пока не подключены. Для настоящего входа нужны api_id и api_hash. Не вводи сюда пароль или код, пока подключение не будет реализовано."
+        "Поля API и экраны входа добавлены, но TDLib ещё не подключена. NotifiX пока не отправляет запросы Telegram и не проверяет код. Не вводи реальные ключи, код входа или пароль, пока подключение и защищённое хранение не будут готовы."
     } else {
-        "The sign-in screen is ready, but sending and verifying the login code are not connected yet. Real sign-in requires api_id and api_hash. Do not enter your password or code until the connection is implemented."
+        "The API fields and sign-in screens are in place, but TDLib is not integrated yet. NotifiX does not send Telegram requests or verify codes. Do not enter real keys, login codes, or passwords until the connection and secure storage are implemented."
     }
 
     if (showInfo) {
@@ -88,46 +84,98 @@ private fun SignInScreen() {
             OutlinedButton(onClick = { russian = !russian }) { Text(language) }
         }
         Text(title, style = MaterialTheme.typography.headlineSmall)
-        Text(intro, style = MaterialTheme.typography.bodyLarge)
 
-        if (step == 0) {
-            Text(phoneLabel, style = MaterialTheme.typography.titleMedium)
-            OutlinedTextField(
-                value = phone,
-                onValueChange = { phone = it },
-                modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text(hint) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                singleLine = true
-            )
-            Button(
-                onClick = { step = 1 },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = phone.trim().length >= 6
-            ) { Text(next) }
-        } else {
-            Text(codeLabel, style = MaterialTheme.typography.titleMedium)
-            Text(if (russian) "Номер: $phone" else "Phone: $phone")
-            OutlinedTextField(
-                value = code,
-                onValueChange = { code = it.filter(Char::isDigit).take(8) },
-                modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text(codeHint) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                singleLine = true
-            )
-            Button(
-                onClick = { showInfo = true },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = code.isNotBlank()
-            ) { Text(if (russian) "Войти" else "Sign in") }
-            TextButton(onClick = { step = 0; code = "" }) { Text(back) }
+        when (step) {
+            0 -> {
+                Text(
+                    if (russian) "Параметры Telegram API" else "Telegram API settings",
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Text(
+                    if (russian) "Введи API ID и API Hash, полученные для своего приложения."
+                    else "Enter the API ID and API Hash issued for your application.",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                OutlinedTextField(
+                    value = apiId,
+                    onValueChange = { apiId = it.filter(Char::isDigit).take(12) },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("API ID") },
+                    placeholder = { Text(if (russian) "Только цифры" else "Digits only") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = apiHash,
+                    onValueChange = { apiHash = it.trim().take(128) },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("API Hash") },
+                    placeholder = { Text(if (russian) "Строка API Hash" else "API Hash string") },
+                    visualTransformation = PasswordVisualTransformation(),
+                    singleLine = true
+                )
+                Button(
+                    onClick = { step = 1 },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = apiId.isNotBlank() && apiHash.isNotBlank()
+                ) { Text(if (russian) "Далее" else "Continue") }
+                Text(
+                    if (russian) "Пока это только экран ввода: значения не сохраняются надёжно и не используются для подключения."
+                    else "This is currently an input screen only: values are not securely stored or used to connect.",
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+            1 -> {
+                Text(
+                    if (russian) "Номер телефона" else "Phone number",
+                    style = MaterialTheme.typography.titleMedium
+                )
+                OutlinedTextField(
+                    value = phone,
+                    onValueChange = { phone = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = { Text(if (russian) "Международный формат, например +7..." else "International format, e.g. +1...") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                    singleLine = true
+                )
+                Button(
+                    onClick = { step = 2 },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = phone.trim().length >= 6
+                ) { Text(if (russian) "Продолжить" else "Continue") }
+                TextButton(onClick = { step = 0 }) {
+                    Text(if (russian) "Назад к API" else "Back to API")
+                }
+            }
+            else -> {
+                Text(
+                    if (russian) "Код подтверждения" else "Login code",
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Text(if (russian) "Номер: $phone" else "Phone: $phone")
+                OutlinedTextField(
+                    value = code,
+                    onValueChange = { code = it.filter(Char::isDigit).take(8) },
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = { Text(if (russian) "Код из Telegram" else "Code from Telegram") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                    singleLine = true
+                )
+                Button(
+                    onClick = { showInfo = true },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = code.isNotBlank()
+                ) { Text(if (russian) "Войти" else "Sign in") }
+                TextButton(onClick = { step = 1; code = "" }) {
+                    Text(if (russian) "Назад" else "Back")
+                }
+            }
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(4.dp))
         Text(
-            if (russian) "Это пока экран интерфейса: он не отправляет код и не выполняет вход в Telegram."
-            else "This is currently a UI screen: it does not send a code or sign in to Telegram.",
+            if (russian) "Версия интерфейса. Реальное подключение к Telegram ещё не реализовано."
+            else "UI preview. The actual Telegram connection has not been implemented yet.",
             style = MaterialTheme.typography.bodySmall
         )
     }
