@@ -1,0 +1,41 @@
+name: Build TDLib for Android
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/tdlib-android.yml"
+    branches: [ "main" ]
+
+permissions:
+  contents: read
+
+jobs:
+  build-tdlib:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Check out NotifiX
+        uses: actions/checkout@v4
+      - name: Check out official TDLib source
+        uses: actions/checkout@v4
+        with:
+          repository: tdlib/td
+          path: tdlib-source
+      - name: Build official TDLib Android Java libraries
+        run: |
+          mkdir -p tdlib-output
+          docker buildx build \
+            --platform linux/amd64 \
+            --output type=local,dest=./tdlib-output \
+            ./tdlib-source/example/android
+      - name: List generated packages
+        run: |
+          find tdlib-output -maxdepth 2 -type f -printf '%p %s bytes\n'
+      - name: Upload TDLib packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: NotifiX-TDLib-Android
+          path: tdlib-output/*
+          if-no-files-found: error
+          retention-days: 7
