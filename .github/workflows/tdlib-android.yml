@@ -23,6 +23,9 @@ jobs:
         with:
           repository: tdlib/td
           path: tdlib-source
+      - name: Limit native build to phone architecture
+        run: |
+          sed -i 's|build-tdlib.sh SDK "$ANDROID_NDK_VERSION" openssl "$ANDROID_STL" "$TDLIB_INTERFACE"|build-tdlib.sh SDK "$ANDROID_NDK_VERSION" openssl "$ANDROID_STL" "$TDLIB_INTERFACE" "" "arm64-v8a"|' tdlib-source/example/android/Dockerfile
       - name: Build official TDLib Android Java libraries
         run: |
           mkdir -p tdlib-output
