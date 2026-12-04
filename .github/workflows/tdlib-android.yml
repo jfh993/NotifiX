@@ -36,6 +36,31 @@ jobs:
       - name: List generated packages
         run: |
           find tdlib-output -maxdepth 2 -type f -printf '%p %s bytes\n'
+      - name: Integrate TDLib Java and native library
+        run: |
+          mkdir -p tdlib-extracted app/src/main/java/org/drinkless/tdlib app/src/main/jniLibs/arm64-v8a
+          unzip -q tdlib-output/tdlib.zip -d tdlib-extracted
+          cp tdlib-extracted/tdlib/java/org/drinkless/tdlib/*.java app/src/main/java/org/drinkless/tdlib/
+          cp tdlib-extracted/tdlib/libs/arm64-v8a/*.so app/src/main/jniLibs/arm64-v8a/
+          find app/src/main/java/org/drinkless/tdlib app/src/main/jniLibs/arm64-v8a -type f -printf '%p %s bytes\\n'
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Build APK with TDLib
+        run: gradle --no-daemon assembleDebug
+      - name: Upload TDLib-enabled APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: NotifiX-TDLib-enabled-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
       - name: Upload TDLib packages
         uses: actions/upload-artifact@v4
         with:
